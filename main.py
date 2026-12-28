@@ -17,7 +17,7 @@ RSS_FEEDS = [
 
 # 轉會關鍵字
 TRANSFER_KEYWORDS = [
-    "transfer", "signs", "signed", "signing", "deal", "bid", 
+    "transfer", "signs", "signed", "signing", "deal", "bid",
     "agree", "agreed", "loan", "swap", "contract", "fee", "gossip", "eye", "move", "join"
 ]
 
@@ -43,15 +43,18 @@ LEAGUE_TAGS = {
 
 HISTORY_FILE = "sent_transfers.json"
 
+
 def load_sent():
     if os.path.exists(HISTORY_FILE):
         with open(HISTORY_FILE, "r", encoding="utf-8") as f:
             return set(json.load(f))
     return set()
 
+
 def save_sent(sent_set):
     with open(HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(list(sent_set), f, ensure_ascii=False, indent=2)
+
 
 def send_telegram(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
@@ -64,10 +67,11 @@ def send_telegram(message):
     response = requests.post(url, data=payload)
     return response.json().get("ok", False)
 
+
 def has_word(text, keyword):
-    # 使用 \b 進行完整單字比對，避免 inter 誤中 interest/international
     pattern = r"\b" + re.escape(keyword) + r"\b"
     return bool(re.search(pattern, text, re.IGNORECASE))
+
 
 def detect_leagues(text):
     matched = []
@@ -76,13 +80,14 @@ def detect_leagues(text):
             matched.append(league)
     return matched
 
+
 def check_transfers():
     sent = load_sent()
     new_count = 0
 
     for source_name, url in RSS_FEEDS:
         feed = feedparser.parse(url)
-        for entry in feed.entries[:15]:  # 每個來源檢查最新 15 則
+        for entry in feed.entries[:15]:
             link = entry.link
             title = entry.title
             summary = entry.get("summary", "")
@@ -91,12 +96,10 @@ def check_transfers():
             if link in sent:
                 continue
 
-            # 1. 先判斷是不是轉會新聞
             is_transfer = any(has_word(title, kw) for kw in TRANSFER_KEYWORDS) or source_name == "Sky Sports"
             if not is_transfer:
                 continue
 
-            # 2. 判斷是否屬於五大聯賽豪門（同時檢查標題與摘要）
             leagues = detect_leagues(combined_text)
             if not leagues:
                 continue
@@ -109,7 +112,14 @@ def check_transfers():
                 f"🔗 <a href='{link}'>閱讀原文</a>"
             )
 
-           if send_telegram(msg):
+            if send_telegram(msg):
                 print(f"已發送 [{league_tag}]：{title}")
                 sent.add(link)
                 new_count += 1
+
+    save_sent(sent)
+    print(f"檢查完成，共發送 {new_count} 則新消息。")
+
+
+if __name__ == "__main__":
+    check_transfers()
