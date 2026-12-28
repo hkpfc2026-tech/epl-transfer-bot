@@ -1,0 +1,41 @@
+name: EPL Transfer Alert
+
+on:
+  schedule:
+    # 每 30 分鐘執行一次 (GitHub 排程有時會有幾分鐘延遲)
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # 允許你在網頁上手動點擊立刻執行
+
+permissions:
+  contents: write # 允許程式把 sent_transfers.json 寫回 Repo 紀錄
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install feedparser requests
+
+      - name: Run transfer checker
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python main.py
+
+      - name: Commit updated history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -f sent_transfers.json ]; then
+            git add sent_transfers.json
+            git diff --staged --quiet || git commit -m "Update sent transfers history"
+            git push
+          fi
