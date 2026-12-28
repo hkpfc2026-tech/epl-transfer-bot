@@ -110,6 +110,6 @@ def check_transfers():
             )
 
            if send_telegram(msg):
-             print(f"已發送 [{league_tag}]：{title}")
-             sent.add(link)
-             new_count += 1
+                print(f"已發送 [{league_tag}]：{title}")
+                sent.add(link)
+                new_count += 1
