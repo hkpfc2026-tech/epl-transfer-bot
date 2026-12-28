@@ -109,5 +109,7 @@ def check_transfers():
                 f"🔗 <a href='{link}'>閱讀原文</a>"
             )
 
-            if send_telegram(msg):
-                print(f"已發送 [{league_tag}]
+           if send_telegram(msg):
+             print(f"已發送 [{league_tag}]：{title}")
+             sent.add(link)
+             new_count += 1
